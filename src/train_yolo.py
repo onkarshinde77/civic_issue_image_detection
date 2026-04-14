@@ -1,13 +1,9 @@
 import os
 import yaml
 from pathlib import Path
+from ultralytics import YOLO
 
 def setup_yaml_paths(data_dir):
-    """
-    Roboflow yaml files typically use relative paths like 'train: ../train/images'. 
-    To ensure Ultralytics can find the images correctly, we'll assign the absolute 
-    dataset directory to the 'path' key in data.yaml and fix relative paths.
-    """
     for folder in os.listdir(data_dir):
         folder_path = os.path.join(data_dir, folder)
         yaml_path = os.path.join(folder_path, "data.yaml")
@@ -35,15 +31,6 @@ def setup_yaml_paths(data_dir):
                 print(f"[ERROR] Could not process {yaml_path}: {e}")
 
 def train_multiple_models(data_dir, base_model='yolov8n.pt', epochs=20, imgsz=640):
-    """
-    Iterates through each dataset folder inside data_dir and trains a separate YOLO model.
-    """
-    try:
-        from ultralytics import YOLO
-    except ImportError:
-        print("Please install ultralytics using: pip install ultralytics")
-        return
-
     # 1. Prepare YAML paths to prevent "Dataset Not Found" errors
     setup_yaml_paths(data_dir)
     
@@ -76,12 +63,15 @@ def train_multiple_models(data_dir, base_model='yolov8n.pt', epochs=20, imgsz=64
             print(f"\n[SUCCESS] Finished training {run_name}. Saved to {project_dir}\\{run_name}\n")
 
 if __name__ == "__main__":
-    DATA_DIRECTORY = r"d:\civic_issue\data"
+    # Construct path to 'data' relative to this script's location
+    # Since script is in src/, project root is one level up
+    BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    DATA_DIRECTORY = os.path.join(BASE_DIR, "data")
     
     # Modify epochs depending on your system capability (15-50 recommended for initial tests)
     train_multiple_models(
         data_dir=DATA_DIRECTORY,
         base_model='yolov8n.pt',  # Using YOLOv8 nano model (fastest) 
-        epochs=15,               # Start with fewer epochs for testing
+        epochs=1,               # Start with fewer epochs for testing
         imgsz=640
     )
